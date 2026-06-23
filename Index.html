@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Küchen- & Gastrorechner Tabs</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+            padding: 0; 
+            background-color: #f4f6f9; 
+            margin: 0;
+            color: #333;
+        }
+        
+        /* Feste Kopfzeile oben am Smartphone */
+        .sticky-header {
+            position: -webkit-sticky;
+            position: sticky;
+            top: 0;
+            background-color: #f4f6f9;
+            padding: 10px 10px 0 10px;
+            z-index: 100;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h1 { font-size: 18px; text-align: center; margin: 5px 0 10px 0; color: #2c3e50; }
+
+        /* Stil der Tabs */
+        .tab-bar {
+            display: table;
+            width: 100%;
+            table-layout: fixed;
+            background: #e2e8f0;
+            border-radius: 8px 8px 0 0;
+            overflow: hidden;
+        }
+        .tab-button {
+            display: table-cell;
+            text-align: center;
+            padding: 12px 5px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #7f8c8d;
+            background: #dcdde1;
+            cursor: pointer;
+            border: none;
+            border-bottom: 3px solid transparent;
+        }
+        .tab-button.active {
+            color: #fff;
+            border-bottom: 3px solid #2c3e50;
+        }
+        #tab-gast-btn.active { background-color: #2980b9; }
+        #tab-kueche-btn.active { background-color: #c0392b; }
+
+        /* Zusammenfassungskasten */
+        .rechner-box {
+            background: #fff;
+            padding: 12px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+        .summen-zeile {
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* Sichtbarkeit der Seitenbereiche */
+        .tab-content {
+            display: none;
+            padding: 10px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Buttons & Layout */
+        .btn { 
+            padding: 12px; 
+            font-size: 18px; 
+            font-weight: bold; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+        }
+        .btn-plus { background-color: #2ecc71; color: white; width: 50px; }
+        .btn-minus { background-color: #e74c3c; color: white; width: 50px; }
+        
+        .btn-kueche { background-color: #c0392b; color: white; width: 100%; padding: 14px; font-size: 16px; margin-top: 8px; }
+        .btn-gast-reset { background-color: #7f8c8d; color: white; width: 100%; padding: 10px; font-size: 14px; margin-top: 8px; }
+        .btn-gefahr { background-color: #95a5a6; color: white; font-size: 11px; padding: 6px 12px; margin-top: 15px; border-radius: 4px; }
+
+        .produkt-zeile { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 8px; 
+            background: white; 
+            padding: 10px; 
+            border-radius: 8px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+        }
+        .produkt-info { display: flex; flex-direction: column; flex-grow: 1; padding-right: 10px; }
+        .produkt-name { font-weight: bold; font-size: 14px; color: #2c3e50; }
+        .produkt-preis { font-size: 12px; color: #7f8c8d; margin-top: 2px; }
+        
+        .steuerung { display: flex; align-items: center; gap: 10px; }
+        .anzahl { font-size: 18px; font-weight: bold; min-width: 25px; text-align: center; }
+
+        .historie-box { background: #fff; padding: 12px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-top: 15px; }
+        .historie-eintrag { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid #eee; }
+        h2 { font-size: 15px; margin: 15px 0 5px 0; color: #34495e; border-bottom: 2px solid #bdc3c7; padding-bottom: 3px; }
+    </style>
+</head>
+<body>
+
+    <div class="sticky-header">
+        <h1>🎡 Volksfest Küchenrechner</h1>
+        
+        <div class="tab-bar">
+            <button id="tab-gast-btn" class="tab-button active" onclick="switchTab('gast')">👤 Gast-Rechner<br><span style="font-size:10px;font-weight:normal;">(Kassierhilfe)</span></button>
+            <button id="tab-kueche-btn" class="tab-button" onclick="switchTab('kueche')">🍳 Küchen-Rechner<br><span style="font-size:10px;font-weight:normal;">(Abholung & Abrechnung)</span></button>
+        </div>
+
+        <div class="rechner-box">
+            <div id="header-gast-info">
+                <div class="summen-zeile" style="color: #2980b9;">
+                    <span>Kassieren (VK):</span>
+                    <span id="summe-vk">0,00 €</span>
+                </div>
+                <button class="btn btn-gast-reset" onclick="gastReset()">Gast-Rechner auf 0 setzen</button>
+            </div>
+            
+            <div id="header-kueche-info" style="display: none;">
+                <div class="summen-zeile" style="color: #c0392b;">
+                    <span>In Küche zahlen (EK):</span>
+                    <span id="summe-ek">0,00 €</span>
+                </div>
+                <button class="btn btn-kueche" onclick="kuecheSpeichern()">Abholung in Küche speichern</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="content-gast" class="tab-content active">
+        <div id="speisekarte-gast"></div>
+    </div>
+
+    <div id="content-kueche" class="tab-content">
+        <div id="speisekarte-kueche"></div>
+
+        <h2>📊 Gesamte Tagesabrechnung Küche (EK)</h2>
+        <div class="historie-box">
+            <div class="summen-zeile" style="color: #c0392b; font-size: 19px; margin-bottom: 10px;">
+                <span>Gesamtsumme Küche:</span>
+                <span id="gesamt-ek">0,00 €</span>
+            </div>
+            
+            <h3 style="font-size: 13px; margin: 10px 0 5px 0; color: #7f8c8d; text-transform: uppercase;">Verkaufte Stückzahlen Küche:</h3>
+            <div id="historie-details-liste">Noch keine Küchen-Abholungen gespeichert.</div>
+
+            <button class="btn btn-gefahr" onclick="historieLeeren()">Tagesabrechnung komplett zurücksetzen</button>
+        </div>
+    </div>
+
+    <script>
+        const produkte = [
+            { name: "Hendl", vk: 12.80, ek: 11.50 },
+            { name: "Hendl + Pommes", vk: 15.20, ek: 13.70 },
+            { name: "Hendl + Kart.Salat", vk: 15.20, ek: 13.70 },
+            { name: "Haxe + Knödel", vk: 17.80, ek: 16.00 },
+            { name: "Haxe + Kren", vk: 14.50, ek: 13.10 },
+            { name: "Currywurst", vk: 12.50, ek: 11.30 },
+            { name: "Schaschlik", vk: 14.50, ek: 13.10 },
+            { name: "Pommes", vk: 6.50, ek: 5.90 },
+            { name: "2Paar Schweinswürstel", vk: 12.50, ek: 11.30 },
+            { name: "3Paar Schweinswürstel", vk: 15.50, ek: 14.00 },
+            { name: "Würstlsemmel", vk: 5.00, ek: 4.50 },
+            { name: "Schweinebraten", vk: 15.80, ek: 14.20 },
+            { name: "Sauerbraten", vk: 20.50, ek: 18.50 },
+            { name: "Surbraten", vk: 17.80, ek: 16.00 },
+            { name: "Hirschgulasch", vk: 21.80, ek: 19.60 },
+            { name: "Rahmschwammerl", vk: 15.50, ek: 14.00 },
+            { name: "Käsespätzle", vk: 12.80, ek: 11.50 },
+            { name: "Knödel m. Soße", vk: 8.00, ek: 7.20 },
+            { name: "Krautsalat", vk: 4.80, ek: 4.30 },
+            { name: "Kartoffelsalt", vk: 4.80, ek: 4.30 },
+            { name: "Breze", vk: 4.60, ek: 4.10 },
+            { name: "Semmel", vk: 1.00, ek: 0.90 },
+            { name: "Knödel extra", vk: 3.60, ek: 3.20 },
+            { name: "Obatzda", vk: 11.50, ek: 10.40 },
+            { name: "Brotzeitteller", vk: 15.50, ek: 14.00 },
+            { name: "Wurstsalat", vk: 11.00, ek: 9.90 },
+            { name: "Radi", vk: 9.50, ek: 8.60 },
+            { name: "Käseteller", vk: 9.80, ek: 8.82 }
+        ];
+
+        let gastAuswahl = {};
+        let kuecheAuswahl = {};
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'gast') {
+                document.getElementById('tab-gast-btn').classList.add('active');
+                document.getElementById('content-gast').classList.add('active');
+                document.getElementById('header-gast-info').style.display = 'block';
+                document.getElementById('header-kueche-info').style.display = 'none';
+            } else {
+                document.getElementById('tab-kueche-btn').classList.add('active');
+                document.getElementById('content-kueche').classList.add('active');
+                document.getElementById('header-gast-info').style.display = 'none';
+                document.getElementById('header-kueche-info').style.display = 'block';
+            }
+        }
+
+        const skGast = document.getElementById('speisekarte-gast');
+        const skKueche = document.getElementById('speisekarte-kueche');
+
+        produkte.forEach((p, index) => {
+            const zGast = document.createElement('div');
+            zGast.className = 'produkt-zeile';
+            zGast.innerHTML = `
+                <div class="produkt-info">
+                    <span class="produkt-name">${p.name}</span>
+                    <span class="produkt-preis">Gast-Preis: ${p.vk.toFixed(2).replace('.',',')} €</span>
+                </div>
+                <div class="steuerung">
+                    <button class="btn btn-minus" onclick="andereAnzahl('gast', ${index}, -1)">-</button>
+                    <span class="anzahl" id="gast-anzahl-${index}">0</span>
+                    <button class="btn btn-plus" onclick="andereAnzahl('gast', ${index}, 1)">+</button>
+                </div>
+            `;
+            skGast.appendChild(zGast);
+
+            const zKueche = document.createElement('div');
+            zKueche.className = 'produkt-zeile';
+            zKueche.innerHTML = `
+                <div class="produkt-info">
+                    <span class="produkt-name">${p.name}</span>
+                    <span class="produkt-preis" style="color:#c0392b;">Küchen-Preis: ${p.ek.toFixed(2).replace('.',',')} €</span>
+                </div>
+                <div class="steuerung">
+                    <button class="btn btn-minus" onclick="andereAnzahl('kueche', ${index}, -1)">-</button>
+                    <span class="anzahl" id="kueche-anzahl-${index}">0</span>
+                    <button class="btn btn-plus" onclick="andereAnzahl('kueche', ${index}, 1)">+</button>
+                </div>
+            `;
+            skKueche.appendChild(zKueche);
+        });
+
+        function andereAnzahl(typ, index, veraenderung) {
+            if (typ === 'gast') {
+                if (!gastAuswahl[index]) gastAuswahl[index] = 0;
+                gastAuswahl[index] = Math.max(0, gastAuswahl[index] + veraenderung);
+                document.getElementById(`gast-anzahl-${index}`).innerText = gastAuswahl[index];
+                berechneGastSumme();
+            } else {
+                if (!kuecheAuswahl[index]) kuecheAuswahl[index] = 0;
+                kuecheAuswahl[index] = Math.max(0, kuecheAuswahl[index] + veraenderung);
+                document.getElementById(`kueche-anzahl-${index}`).innerText = kuecheAuswahl[index];
+                berechneKuecheSumme();
+            }
+        }
+
+        function berechneGastSumme() {
+            let vkSumme = 0;
+            for (const index in gastAuswahl) { vkSumme += produkte[index].vk * gastAuswahl[index]; }
+            document.getElementById('summe-vk').innerText = `${vkSumme.toFixed(2).replace('.', ',')} €`;
+        }
+
+        function berechneKuecheSumme() {
+            let ekSumme = 0;
+            for (const index in kuecheAuswahl) { ekSumme += produkte[index].ek * kuecheAuswahl[index]; }
+            document.getElementById('summe-ek').innerText = `${ekSumme.toFixed(2).replace('.', ',')} €`;
+        }
+
+        function gastReset() {
+            gastAuswahl = {};
+            produkte.forEach((_, index) => { document.getElementById(`gast-anzahl-${index}`).innerText = "0"; });
+            berechneGastSumme();
+        }
+
+        function kuecheSpeichern() {
+            let hatArtikel = false;
+            for (const index in kuecheAuswahl) { if (kuecheAuswahl[index] > 0) hatArtikel = true; }
+            if (!hatArtikel) { alert("Bitte zuerst Gerichte für die Küche auswählen!"); return; }
+
+            let tagesHistorie = JSON.parse(localStorage.getItem('volksfest_kueche_historie')) || {};
+
+            for (const index in kuecheAuswahl) {
+                const anzahl = kuecheAuswahl[index];
+                if (anzahl > 0) {
+                    const name = produkte[index].name;
+                    if (!tagesHistorie[name]) {
+                        tagesHistorie[name] = { anzahl: 0, ek: produkte[index].ek };
+                    }
+                    tagesHistorie[name].anzahl += anzahl;
+                }
+            }
+
+            localStorage.setItem('volksfest_kueche_historie', JSON.stringify(tagesHistorie));
+
+            kuecheAuswahl = {};
+            produkte.forEach((_, index) => { document.getElementById(`kueche-anzahl-${index}`).innerText = "0"; });
+            berechneKuecheSumme();
+            
+            historieAnzeigen();
+            alert("Küchen-Abholung erfolgreich gebucht!");
+        }
+
+        function historieAnzeigen() {
+            const tagesHistorie = JSON.parse(localStorage.getItem('volksfest_kueche_historie')) || {};
+            const listeDiv = document.getElementById('historie-details-liste');
+            let gesamtEk = 0; let html = "";
+
+            for (const name in tagesHistorie) {
+                const item = tagesHistorie[name];
+                gesamtEk += item.anzahl * item.ek;
+                html += `<div class="historie-eintrag">
+                    <span><strong>${item.anzahl}x</strong> ${name}</span>
+                    <span>Küche: ${(item.anzahl * item.ek).toFixed(2).replace('.',',')} €</span>
+                </div>`;
+            }
+
+            document.getElementById('gesamt-ek').innerText = `${gesamtEk.toFixed(2).replace('.', ',')} €`;
+            listeDiv.innerHTML = html === "" ? '<span style="color:#7f8c8d; font-style:italic;">Noch keine Küchen-Abholungen gespeichert.</span>' : html;
+        }
+
+        function historieLeeren() {
+            if (confirm("Möchtest du die gesamte Küchen-Tagesabrechnung wirklich löschen?")) {
+                localStorage.removeItem('volksfest_kueche_historie');
+                historieAnzeigen();
+            }
+        }
+        historieAnzeigen();
+    </script>
+</body>
+</html>
